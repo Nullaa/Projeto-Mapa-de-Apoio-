@@ -1,0 +1,160 @@
+{% extends 'pontos/base.html' %}
+
+{% block title %}Sugerir Local — Apoio BH{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 750px;">
+    <h5 class="mb-1"><i class="bi bi-plus-circle text-success"></i> Sugerir um Local</h5>
+    <p class="text-muted mb-4">
+        Sua sugestão será revisada antes de aparecer no mapa. Não é necessário fazer login.
+    </p>
+
+   
+    <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-header bg-white">
+            <i class="bi bi-crosshair text-success"></i>
+            <strong>Clique no mapa</strong> para definir a localização do ponto
+        </div>
+        <div id="mapa-cadastrar" style="height: 280px;"></div>
+    </div>
+
+    
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="row g-3">
+           
+            <div class="col-12">
+                <label class="form-label fw-semibold">Nome do Local *</label>
+                <input type="text" name="nome" class="form-control"
+                       placeholder="Ex: Igreja da Boa Vontade" required
+                       value="{{ form.nome.value|default:'' }}">
+                {% if form.nome.errors %}
+                    <div class="text-danger small">{{ form.nome.errors }}</div>
+                {% endif %}
+            </div>
+
+            
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Categoria *</label>
+                <select name="categoria" class="form-select" required>
+                    <option value="">Selecione...</option>
+                    <option value="refeicao_gratis" {% if form.categoria.value == 'refeicao_gratis' %}selected{% endif %}>
+                        🍽️ Refeição Gratuita
+                    </option>
+                    <option value="baixo_custo" {% if form.categoria.value == 'baixo_custo' %}selected{% endif %}>
+                        🪙 Alimentação de Baixo Custo (até R$10)
+                    </option>
+                    <option value="pernoite" {% if form.categoria.value == 'pernoite' %}selected{% endif %}>
+                        🏠 Pernoite / Abrigo
+                    </option>
+                </select>
+            </div>
+
+           
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Horário de Funcionamento</label>
+                <input type="text" name="horario" class="form-control"
+                       placeholder="Ex: Seg-Sex 11h-14h"
+                       value="{{ form.horario.value|default:'' }}">
+            </div>
+
+           
+            <div class="col-12">
+                <label class="form-label fw-semibold">Endereço Completo *</label>
+                <input type="text" name="endereco" class="form-control"
+                       placeholder="Rua, número, bairro" required
+                       value="{{ form.endereco.value|default:'' }}">
+            </div>
+
+            
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Latitude *</label>
+                <input type="number" name="latitude" id="id_latitude" class="form-control"
+                       step="0.000001" placeholder="-19.912998" required
+                       value="{{ form.latitude.value|default:'' }}">
+                <div class="form-text">Clique no mapa para preencher</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Longitude *</label>
+                <input type="number" name="longitude" id="id_longitude" class="form-control"
+                       step="0.000001" placeholder="-43.940933" required
+                       value="{{ form.longitude.value|default:'' }}">
+                <div class="form-text">Clique no mapa para preencher</div>
+            </div>
+
+          
+            <div class="col-12">
+                <label class="form-label fw-semibold">Descrição dos Serviços</label>
+                <textarea name="descricao" class="form-control" rows="3"
+                          placeholder="Descreva o que o local oferece...">{{ form.descricao.value|default:'' }}</textarea>
+            </div>
+
+           
+            <div class="col-12">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" name="gratuito" id="gratuito"
+                           {% if form.gratuito.value %}checked{% endif %}>
+                    <label class="form-check-label" for="gratuito">
+                        <i class="bi bi-gift text-success"></i> Serviço totalmente gratuito
+                    </label>
+                </div>
+            </div>
+
+            
+            <div class="col-12" id="campos-pernoite" style="display:none;">
+                <div class="card border-primary p-3">
+                    <p class="mb-2 text-primary fw-semibold"><i class="bi bi-house"></i> Informações de Pernoite</p>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="separacao_genero" id="separacao_genero"
+                               {% if form.separacao_genero.value %}checked{% endif %}>
+                        <label class="form-check-label" for="separacao_genero">
+                            Possui separação por gênero (masculino/feminino)
+                        </label>
+                    </div>
+                    <div class="form-check mt-1">
+                        <input class="form-check-input" type="checkbox" name="aceita_animais" id="aceita_animais"
+                               {% if form.aceita_animais.value %}checked{% endif %}>
+                        <label class="form-check-label" for="aceita_animais">
+                            Aceita animais de estimação
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-success btn-lg w-100 mt-4">
+            <i class="bi bi-send"></i> Enviar Sugestão
+        </button>
+        <p class="text-center text-muted small mt-2">
+            Sua sugestão passará por moderação antes de aparecer no mapa.
+        </p>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+
+const mapa = L.map('mapa-cadastrar').setView([-19.912998, -43.940933], 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+}).addTo(mapa);
+
+let marcador = null;
+
+mapa.on('click', function(e) {
+    const lat = e.latlng.lat.toFixed(6);
+    const lng = e.latlng.lng.toFixed(6);
+    document.getElementById('id_latitude').value  = lat;
+    document.getElementById('id_longitude').value = lng;
+    if (marcador) mapa.removeLayer(marcador);
+    marcador = L.marker([lat, lng]).addTo(mapa).bindPopup('Local selecionado').openPopup();
+});
+
+document.querySelector('[name="categoria"]').addEventListener('change', function() {
+    const campos = document.getElementById('campos-pernoite');
+    campos.style.display = this.value === 'pernoite' ? 'block' : 'none';
+});
+</script>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends 'pontos/base.html' %}
+
+{% block title %}Lista de Pontos — Apoio BH{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-3 align-items-center">
+        <div class="col">
+            <h5 class="mb-0"><i class="bi bi-list-ul text-success"></i> Lista de Pontos de Apoio</h5>
+            <small class="text-muted">{{ pontos|length }} local(is) encontrado(s)</small>
+        </div>
+    </div>
+
+    <form method="get" class="d-flex gap-2 flex-wrap mb-4">
+        <a href="{% url 'lista' %}" class="btn btn-sm {% if not request.GET.categoria %}btn-secondary{% else %}btn-outline-secondary{% endif %}">
+            Todos
+        </a>
+        <a href="?categoria=refeicao_gratis"
+           class="btn btn-sm {% if request.GET.categoria == 'refeicao_gratis' %}btn-success{% else %}btn-outline-success{% endif %}">
+            <i class="bi bi-cup-hot"></i> Refeição Grátis
+        </a>
+        <a href="?categoria=baixo_custo"
+           class="btn btn-sm {% if request.GET.categoria == 'baixo_custo' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+            <i class="bi bi-coin"></i> Baixo Custo
+        </a>
+        <a href="?categoria=pernoite"
+           class="btn btn-sm {% if request.GET.categoria == 'pernoite' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+            <i class="bi bi-house"></i> Pernoite
+        </a>
+    </form>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+        {% for ponto in pontos %}
+        <div class="col">
+            <div class="card card-ponto h-100">
+                <div class="card-body">
+                    <span class="badge badge-{{ ponto.categoria }} mb-2">
+                        {{ ponto.get_categoria_display }}
+                    </span>
+                    <h6 class="card-title">{{ ponto.nome }}</h6>
+                    <p class="card-text text-muted small mb-1">
+                        <i class="bi bi-geo-alt"></i> {{ ponto.endereco }}
+                    </p>
+                    {% if ponto.horario %}
+                    <p class="card-text text-muted small mb-1">
+                        <i class="bi bi-clock"></i> {{ ponto.horario }}
+                    </p>
+                    {% endif %}
+                    {% if ponto.descricao %}
+                    <p class="card-text small mt-2">{{ ponto.descricao|truncatechars:100 }}</p>
+                    {% endif %}
+                </div>
+                <div class="card-footer bg-transparent d-flex justify-content-between align-items-center">
+                    <a href="{% url 'mapa' %}" class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-map"></i> Ver no Mapa
+                    </a>
+                    {% if ponto.gratuito %}
+                        <span class="badge bg-success">Gratuito</span>
+                    {% endif %}
+                    {% if ponto.categoria == 'pernoite' and ponto.aceita_animais %}
+                        <span class="badge bg-info text-dark"><i class="bi bi-heart"></i> Aceita pets</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i>
+                Nenhum ponto encontrado nessa categoria.
+                <a href="{% url 'cadastrar' %}" class="alert-link">Sugerir um novo local?</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
